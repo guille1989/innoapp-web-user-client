@@ -242,7 +242,7 @@ button { border: 0; background: none; cursor: pointer; }
 .period-panel select { appearance: none; -webkit-appearance: none; padding-right: 22px; background: rgba(var(--shade-rgb),.25) var(--select-chevron) no-repeat right 8px center; cursor: pointer; }.period-panel select option { background: var(--popover-bg); color: var(--text); }.period-panel select option:disabled { color: var(--dim); }
 .period-wrap.in-popover .period-control { height: auto; padding: 8px 10px; flex-wrap: wrap; border-top: 1px solid var(--border); border-radius: 0; }.period-wrap.in-popover .period-control>span { flex: 0 0 100%; margin: 0 0 4px; }
 .period-step { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; color: var(--muted); font-size: 16px; line-height: 1; }.period-step:hover:not(:disabled) { color: var(--text); background: rgba(var(--shade-rgb),.25); }.period-step:disabled { opacity: .35; cursor: default; }
-.period-wrap.in-popover .period-panel { position: static; margin: 0 10px 8px; padding: 0; }
+.period-wrap.in-popover .period-panel { position: static; margin: 0 10px 8px; padding: 0; flex-wrap: wrap; }.period-wrap.in-popover .period-panel label { flex: 1 1 0; min-width: 0; }.period-wrap.in-popover .period-panel input, .period-wrap.in-popover .period-panel select { width: 100%; min-width: 0; box-sizing: border-box; }.period-wrap.in-popover .period-done { flex: 0 0 100%; }
 @media (min-width: 761px) { .period-wrap.in-popover { display: none; } }
 @media (max-width: 760px) { .period-wrap.in-header { display: none; } }
 
