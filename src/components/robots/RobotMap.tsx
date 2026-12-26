@@ -1,6 +1,7 @@
 import L from "leaflet";
 import { useEffect, useRef } from "react";
 import type { Robot, RobotStatus } from "../../types";
+import { measureMapInsets } from "../../lib/mapFit";
 import { addBasemap, MAP_MAX_ZOOM } from "./basemap";
 
 const STATUS_LABEL: Record<RobotStatus, string> = { online: "online", warn: "reintentando", offline: "offline" };
@@ -18,6 +19,8 @@ const STATUS_FG: Record<RobotStatus, string> = {
 interface RobotMapProps {
   active: boolean;
   robots: Robot[];
+  /** Cambia al plegar, desplegar o ampliar el panel que flota sobre el mapa. */
+  panelLayout: string;
 }
 
 function markerIcon(status: RobotStatus) {
@@ -46,13 +49,16 @@ function popupContent(robot: Robot) {
   return popup;
 }
 
-export function RobotMap({ active, robots }: RobotMapProps) {
+export function RobotMap({ active, robots, panelLayout }: RobotMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<Map<string, L.Marker>>(new Map());
   // Qué conjunto de agentes ubicados ya encuadramos — para recentrar solo
   // cuando cambia (un agente estrena ubicación), no en cada refresco de estado.
   const fittedKeyRef = useRef<string>("");
+  const fittedLayoutRef = useRef<string>("");
+  // Si la persona ya movió el mapa, el encuadre es suyo.
+  const userMovedRef = useRef(false);
 
   useEffect(() => {
     if (!active || !containerRef.current) return;
@@ -94,18 +100,36 @@ export function RobotMap({ active, robots }: RobotMapProps) {
     // arrebatamos el encuadre al usuario mientras mira el mapa.
     const located = robots.filter((r): r is Robot & { lat: number; lng: number } => r.lat !== undefined && r.lng !== undefined);
     const fitKey = located.map((r) => r.id).sort().join(",");
-    if (fitKey !== fittedKeyRef.current) {
+    const newAgents = fitKey !== fittedKeyRef.current;
+    const newLayout = panelLayout !== fittedLayoutRef.current;
+    fittedLayoutRef.current = panelLayout;
+    if (newAgents || (newLayout && !userMovedRef.current)) {
       fittedKeyRef.current = fitKey;
-      if (located.length === 1) {
-        map.setView([located[0].lat, located[0].lng], 13);
-      } else if (located.length > 1) {
-        map.fitBounds(L.latLngBounds(located.map((r) => [r.lat, r.lng] as [number, number])), { padding: [40, 40], maxZoom: 14 });
+      if (located.length > 0 && containerRef.current.parentElement) {
+        userMovedRef.current = false;
+        map.invalidateSize();
+        const { topLeft, bottomRight } = measureMapInsets(containerRef.current.parentElement);
+        map.fitBounds(L.latLngBounds(located.map((r) => [r.lat, r.lng] as [number, number])), {
+          paddingTopLeft: topLeft,
+          paddingBottomRight: bottomRight,
+          maxZoom: located.length === 1 ? 13 : 14,
+          animate: false,
+        });
       }
     }
 
     const timer = window.setTimeout(() => map.invalidateSize(), 60);
     return () => window.clearTimeout(timer);
-  }, [active, robots]);
+  }, [active, robots, panelLayout]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const markMoved = () => { userMovedRef.current = true; };
+    const events = ["pointerdown", "wheel", "keydown"] as const;
+    events.forEach((name) => container.addEventListener(name, markMoved, { capture: true, passive: true }));
+    return () => events.forEach((name) => container.removeEventListener(name, markMoved, { capture: true }));
+  }, []);
 
   useEffect(() => {
     const markers = markersRef.current;

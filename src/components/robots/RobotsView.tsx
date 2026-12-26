@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { mapInsets, MIN_OPEN_FREE_HEIGHT } from "../../lib/mapFit";
 import { RobotList } from "./RobotList";
 import { RobotMap } from "./RobotMap";
 import { RecordsList } from "./RecordsList";
@@ -33,6 +34,22 @@ export function RobotsView({ active, events, latestEventId, robots, codes, ticke
   const unusedCodes = codes.filter((code) => code.status === "unused");
   const needsReviewCount = useMemo(() => tickets.filter((t) => t.status === "needs_review").length, [tickets]);
 
+  // En pantallas chicas el panel abierto puede tapar casi todo el mapa: si hay
+  // agentes ubicados y queda muy poca zona libre, arranca plegado. Se decide una
+  // sola vez, al ver la vista con agentes, y nunca después de que la persona lo toque.
+  const viewRef = useRef<HTMLElement>(null);
+  const panelDecided = useRef(false);
+  useEffect(() => {
+    if (panelDecided.current || !active || robots.length === 0 || !viewRef.current) return;
+    panelDecided.current = true;
+    const hasLocated = robots.some((robot) => robot.lat !== undefined && robot.lng !== undefined);
+    const panel = viewRef.current.querySelector(".agents-panel")?.getBoundingClientRect();
+    if (!hasLocated || !panel) return;
+    const legendTop = viewRef.current.querySelector(".map-legend")?.getBoundingClientRect().top;
+    const { freeHeight } = mapInsets(viewRef.current.getBoundingClientRect(), { panel, legendTop });
+    if (freeHeight < MIN_OPEN_FREE_HEIGHT) setPanelOpen(false);
+  }, [active, robots]);
+
   async function copyCode(code: string) {
     await navigator.clipboard.writeText(code);
     setCopied(code);
@@ -40,8 +57,8 @@ export function RobotsView({ active, events, latestEventId, robots, codes, ticke
   }
 
   return (
-    <section className={`agents-canvas view${active ? " active" : ""}`}>
-      <RobotMap active={active} robots={robots} />
+    <section ref={viewRef} className={`agents-canvas view${active ? " active" : ""}`} onPointerDownCapture={() => { if (robots.length > 0) panelDecided.current = true; }}>
+      <RobotMap active={active} robots={robots} panelLayout={`${panelOpen}|${fullscreen}`} />
       <div className="map-vignette" />
       <div className="map-legend glass"><span><i className="online" />Activo</span><span><i className="warn" />Intermitente</span><span><i className="offline" />Inactivo</span></div>
       <aside className={`agents-panel glass${panelOpen ? " open" : ""}${fullscreen ? " agents-panel-fullscreen" : ""}`}>
