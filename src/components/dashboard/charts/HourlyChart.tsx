@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { formatWidgetValue } from "../../../lib/aggregate";
-import { fmtAxis, isAdditive, localDateKey, metricLabel, niceTicks } from "../../../lib/chartScale";
+import { fitAnchor, fmtAxis, fmtLabel, textSpan, isAdditive, localDateKey, metricLabel, niceTicks } from "../../../lib/chartScale";
 import { ChartTooltip } from "./ChartTooltip";
 import { useElementSize } from "./useElementSize";
 import { useWidgetFontScale } from "../fontScale";
@@ -19,6 +19,8 @@ import type { Widget } from "../../../types";
 
 const HOUR_KEY = /^(\d{4}-\d{2}-\d{2}) (\d{2})$/;
 const TICK_CHAR_PX = 6;
+// Las etiquetas sobre la gráfica van en negrita: algo más anchas.
+const VALUE_CHAR_PX = 6.2;
 const BASE_MARGIN = { top: 18, right: 12, bottom: 20 };
 // Con "+38" sobre el valor final hace falta una línea más de aire arriba.
 const DELTA_TOP = 32;
@@ -164,7 +166,12 @@ export function HourlyChart({ widget: w }: { widget: Widget }) {
   today.forEach((value, index) => {
     if (value !== null && (maxIndex < 0 || value > (today[maxIndex] ?? -Infinity))) maxIndex = index;
   });
-  const showMax = !cumulative && maxIndex >= 0 && maxIndex !== lastIndex && maxValue > 0 && Math.abs(xAt(maxIndex) - xAt(lastIndex)) > 52 * scale;
+  const labelOf = (index: number) => fmtLabel(w, today[index] ?? 0);
+  const labelWidth = (text: string) => text.length * VALUE_CHAR_PX * scale;
+  // El máximo solo se rotula si su etiqueta no pisa la del último valor (puede estar a cualquier lado).
+  const apart = (a: [number, number], b: [number, number]) => a[1] + 4 < b[0] || b[1] + 4 < a[0];
+  const showMax = !cumulative && maxIndex >= 0 && maxIndex !== lastIndex && maxValue > 0
+    && apart(textSpan(xAt(maxIndex), labelWidth(labelOf(maxIndex)), size.width), textSpan(xAt(lastIndex), labelWidth(labelOf(lastIndex)), size.width));
   const labelled = [lastIndex, ...(showMax ? [maxIndex] : [])].filter((index) => index >= 0);
 
   const xTicks = pickHourTicks(count, Math.floor(plotWidth / (X_TICK_SPACING * scale)));
@@ -255,13 +262,13 @@ export function HourlyChart({ widget: w }: { widget: Widget }) {
                 return (
                   <g key={`label-${index}`} className={activeIndex !== null ? "line-callout faded" : "line-callout"}>
                     <circle className="line-marker" cx={x} cy={y} r={4} />
-                    <text className={index === lastIndex ? "chart-value" : "chart-value secondary"} x={x} y={labelY} textAnchor={anchorFor(x)}>{fmtAxis(value)}</text>
+                    <text className={index === lastIndex ? "chart-value" : "chart-value secondary"} x={x} y={labelY} textAnchor={fitAnchor(x, labelWidth(labelOf(index)), size.width)}>{labelOf(index)}</text>
                   </g>
                 );
               })}
               {delta !== null && (
-                <text className={delta >= 0 ? "chart-delta" : "chart-delta neg"} x={endX} y={deltaY} textAnchor={anchorFor(endX)} opacity={activeIndex !== null ? 0.35 : 1}>
-                  {signed(delta, fmtAxis(delta))}
+                <text className={delta >= 0 ? "chart-delta" : "chart-delta neg"} x={endX} y={deltaY} textAnchor={fitAnchor(endX, labelWidth(signed(delta, fmtLabel(w, delta))), size.width)} opacity={activeIndex !== null ? 0.35 : 1}>
+                  {signed(delta, fmtLabel(w, delta))}
                 </text>
               )}
               {activeValue !== null && <circle className="line-marker active" cx={xAt(activeIndex!)} cy={yAt(activeValue)} r={4.5} />}

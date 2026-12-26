@@ -1,4 +1,6 @@
+import { amountFormat } from "../data/format";
 import { AGG_LABELS, FIELD_LABELS } from "../data/widgetLabels";
+import { isCountMetric } from "./aggregate";
 import { effectiveTimeZone } from "./businessTimeZone";
 import { isHoliday } from "./holidays";
 import type { AggregateRow, Aggregation, Widget } from "../types";
@@ -266,10 +268,43 @@ export function shortRangeLabel(from: string, to: string): string {
   return `${DAY_TICK.format(toDate(from))} – ${DAY_TICK.format(toDate(to))}`;
 }
 
-const AXIS_SMALL = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 });
-const AXIS_COMPACT = new Intl.NumberFormat("es-AR", { notation: "compact", maximumFractionDigits: 1 });
+/** Desde acá las etiquetas se compactan: "1.250" se lee entero, "1,3 M" no. */
+const COMPACT_FROM = 10_000;
 
-/** Marcas de eje y etiquetas sobre la gráfica: "1.250" se lee entero, "1,3 M" se compacta. */
+function compactNumber(value: number, currency?: string): string {
+  const locale = amountFormat().locale ?? "es-AR";
+  const compact = Math.abs(value) >= COMPACT_FROM;
+  const options: Intl.NumberFormatOptions = {
+    ...(compact ? { notation: "compact" as const, maximumFractionDigits: 1 } : { maximumFractionDigits: currency ? 0 : 1 }),
+    ...(currency ? { style: "currency" as const, currency, minimumFractionDigits: 0 } : {}),
+  };
+  try {
+    return new Intl.NumberFormat(locale, options).format(value);
+  } catch {
+    // currency/locale inválidos en la ficha: número sin símbolo, como fmtAmount.
+    return new Intl.NumberFormat("es-AR", compact ? { notation: "compact", maximumFractionDigits: 1 } : { maximumFractionDigits: 1 }).format(value);
+  }
+}
+
+/** Marcas del eje: sin símbolo de moneda (se repetiría en cada marca y le quita ancho a la gráfica). */
 export function fmtAxis(value: number): string {
-  return Math.abs(value) < 10_000 ? AXIS_SMALL.format(value) : AXIS_COMPACT.format(value);
+  return compactNumber(value);
+}
+
+/** Etiquetas sobre la gráfica y centro de la dona: los montos llevan la moneda configurada. */
+export function fmtLabel(metric: Pick<Widget, "field" | "agg">, value: number): string {
+  return compactNumber(value, isCountMetric(metric) ? undefined : amountFormat().currency);
+}
+
+/** Ancla de un texto SVG centrado en `x` para que no se salga del lienzo. */
+export function fitAnchor(x: number, textWidth: number, canvasWidth: number): "start" | "middle" | "end" {
+  if (x - textWidth / 2 < 0) return "start";
+  return x + textWidth / 2 > canvasWidth ? "end" : "middle";
+}
+
+/** Extremos horizontales de un texto anclado en `x`. */
+export function textSpan(x: number, textWidth: number, canvasWidth: number): [number, number] {
+  const anchor = fitAnchor(x, textWidth, canvasWidth);
+  const left = anchor === "start" ? x : anchor === "end" ? x - textWidth : x - textWidth / 2;
+  return [left, left + textWidth];
 }

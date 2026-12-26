@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { formatWidgetValue } from "../../../lib/aggregate";
-import { fmtAxis, isAdditive, metricLabel } from "../../../lib/chartScale";
+import { fmtLabel, isAdditive, metricLabel } from "../../../lib/chartScale";
 import { usePeriod } from "../../../lib/periodFilter";
 import { ChartTooltip } from "./ChartTooltip";
 import { useElementSize } from "./useElementSize";
@@ -9,7 +9,9 @@ import type { Widget } from "../../../types";
 
 // Alto de fila a escala 1; el CSS (.bar-row) lo multiplica por --wfs igual que acá.
 const ROW_HEIGHT = 26;
-const VALUE_COLUMN = 46;
+// La etiqueta va en JetBrains Mono 10px: ~6px por carácter, más la separación.
+const VALUE_CHAR_PX = 6;
+const VALUE_GAP = 8;
 
 /**
  * Barras horizontales: las categorías (productos, puertos, estados) son
@@ -32,6 +34,9 @@ export function BarChart({ widget: w }: { widget: Widget }) {
   const rows = w.data ?? [];
 
   const max = Math.max(...rows.map((row) => Math.abs(row.value)), 0) || 1;
+  const labels = rows.map((row) => fmtLabel(w, row.value));
+  // La columna del valor se reserva según la etiqueta más larga, para que no se corte.
+  const valueColumn = Math.max(0, ...labels.map((label) => label.length)) * VALUE_CHAR_PX * scale + VALUE_GAP;
   const additive = isAdditive(w);
   const total = rows.reduce((sum, row) => sum + row.value, 0);
   const active = hover && hover.index < rows.length ? hover.index : null;
@@ -70,8 +75,8 @@ export function BarChart({ widget: w }: { widget: Widget }) {
               >
                 <span className="bar-row-label">{w.keyLabels?.[row.key] ?? row.key}</span>
                 <span className="bar-row-track">
-                  <i style={{ width: `calc((100% - ${VALUE_COLUMN * scale}px) * ${ratio.toFixed(4)})` }} />
-                  <b>{fmtAxis(row.value)}</b>
+                  <i style={{ width: `calc((100% - ${valueColumn}px) * ${ratio.toFixed(4)})` }} />
+                  <b>{labels[index]}</b>
                 </span>
               </div>
             );

@@ -14,8 +14,12 @@ import type {
  * se pasa con su propio campo y agregación.
  */
 export function formatWidgetValue(metric: { field: AggregatableField; agg?: Aggregation }, value: number): string {
-  const isCount = metric.field === "event_count" || metric.field === "quantity" || metric.agg === "count";
-  return isCount ? fmtCount(value) : fmtAmount(value);
+  return isCountMetric(metric) ? fmtCount(value) : fmtAmount(value);
+}
+
+/** Conteos y cantidades: nunca llevan moneda. */
+export function isCountMetric(metric: { field: AggregatableField; agg?: Aggregation }): boolean {
+  return metric.field === "event_count" || metric.field === "quantity" || metric.agg === "count";
 }
 
 const GROUP_KEY: Record<GroupField, (e: BusinessEvent) => string> = {

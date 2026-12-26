@@ -19,6 +19,11 @@ export function configureAmountFormat(opts: AmountFormatOptions = {}): void {
   };
 }
 
+/** Moneda y locale de la ficha, para formatos propios (etiquetas compactas de las gráficas). */
+export function amountFormat(): AmountFormatOptions {
+  return configured;
+}
+
 export function fmtAmount(n: number, opts?: AmountFormatOptions): string {
   const currency = opts?.currency ?? configured.currency;
   const locale = opts?.locale ?? configured.locale ?? "es-AR";

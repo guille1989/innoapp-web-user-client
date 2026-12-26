@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import { formatWidgetValue } from "../../../lib/aggregate";
-import { fmtAxis, isAdditive, metricLabel } from "../../../lib/chartScale";
+import { fmtLabel, isAdditive, metricLabel } from "../../../lib/chartScale";
 import { CHART_OTHER_COLOR, CHART_PALETTE } from "../../../data/widgetLabels";
 import { usePeriod } from "../../../lib/periodFilter";
 import { useElementSize } from "./useElementSize";
+import { useWidgetFontScale } from "../fontScale";
 import type { AggregateRow, Widget } from "../../../types";
 
 interface Slice {
@@ -74,6 +75,7 @@ function arcPath(start: number, end: number, outer: number, inner: number, cente
 export function DonutChart({ widget: w }: { widget: Widget }) {
   const rows = w.data ?? [];
   const [period] = usePeriod();
+  const scale = useWidgetFontScale();
   const slotMemory = useRef(new Map<string, number>());
   const [active, setActive] = useState<string | null>(null);
   const [ringRef, size] = useElementSize<HTMLDivElement>();
@@ -89,6 +91,9 @@ export function DonutChart({ widget: w }: { widget: Widget }) {
   const outer = diameter / 2 - 1;
   const inner = outer * 0.66;
   let angle = 0;
+  // La cifra del centro se achica lo necesario para caber en el hueco (JetBrains Mono: ~0,6em por carácter).
+  const centerStyle = (text: string) => (inner > 0 ? { fontSize: Math.min(15 * scale, (inner * 2 - 8) / (text.length * 0.6)) } : undefined);
+  const centerValue = activeSlice ? fmtLabel(w, activeSlice.value) : fmtLabel(w, total);
 
   return (
     <div className="donut-wrap" onPointerLeave={() => setActive(null)}>
@@ -114,12 +119,12 @@ export function DonutChart({ widget: w }: { widget: Widget }) {
         <div className="donut-center" aria-live="polite">
           {activeSlice ? (
             <>
-              <strong>{fmtAxis(activeSlice.value)}</strong>
+              <strong style={centerStyle(centerValue)}>{centerValue}</strong>
               <span>{additive ? share(activeSlice.value) : metricLabel(w, activeSlice.value)}</span>
             </>
           ) : additive ? (
             <>
-              <strong>{fmtAxis(total)}</strong>
+              <strong style={centerStyle(centerValue)}>{centerValue}</strong>
               <span>{w.field === "event_count" ? metricLabel(w, total) : "total"}</span>
             </>
           ) : null}

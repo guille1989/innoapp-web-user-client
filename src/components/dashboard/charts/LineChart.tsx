@@ -3,7 +3,10 @@ import { formatWidgetValue } from "../../../lib/aggregate";
 import {
   DAY_KEY,
   buildTimeSeries,
+  fitAnchor,
   fmtAxis,
+  fmtLabel,
+  textSpan,
   metricLabel,
   fullPeriodLabel,
   niceTicks,
@@ -54,6 +57,8 @@ function saveView(widgetId: string, view: LineView) {
 
 // Marcas del eje Y en JetBrains Mono 10px: ~6px por carácter.
 const TICK_CHAR_PX = 6;
+// Las etiquetas sobre la gráfica van en negrita: algo más anchas.
+const VALUE_CHAR_PX = 6.2;
 const BASE_MARGIN = { top: 18, right: 12, bottom: 20 };
 const X_TICK_SPACING = 60;
 
@@ -140,7 +145,11 @@ export function LineChart({ widget: w }: { widget: Widget }) {
     lastIndex = index;
     if (maxIndex < 0 || point.value > (points[maxIndex].value ?? -Infinity)) maxIndex = index;
   });
-  const showMax = maxIndex >= 0 && maxIndex !== lastIndex && maxValue > 0 && Math.abs(xAt(maxIndex) - xAt(lastIndex)) > 52 * scale;
+  const labelOf = (index: number) => fmtLabel(w, points[index].value ?? 0);
+  const labelWidth = (text: string) => text.length * VALUE_CHAR_PX * scale;
+  // El máximo solo se rotula si su etiqueta no pisa la del último valor.
+  const showMax = maxIndex >= 0 && maxIndex !== lastIndex && maxValue > 0
+    && textSpan(xAt(maxIndex), labelWidth(labelOf(maxIndex)), size.width)[1] + 4 < textSpan(xAt(lastIndex), labelWidth(labelOf(lastIndex)), size.width)[0];
   const labelled = [lastIndex, ...(showMax ? [maxIndex] : [])].filter((index) => index >= 0);
 
   const xTicks = pickTickIndices(points.length, Math.floor(plotWidth / (X_TICK_SPACING * scale)), view.granularity);
@@ -218,7 +227,7 @@ export function LineChart({ widget: w }: { widget: Widget }) {
                 return (
                   <g key={`label-${index}`} className={activeIndex !== null ? "line-callout faded" : "line-callout"}>
                     <circle className="line-marker" cx={x} cy={y} r={4} />
-                    <text className={index === lastIndex ? "chart-value" : "chart-value secondary"} x={x} y={labelY} textAnchor={anchorFor(x)}>{fmtAxis(value)}</text>
+                    <text className={index === lastIndex ? "chart-value" : "chart-value secondary"} x={x} y={labelY} textAnchor={fitAnchor(x, labelWidth(labelOf(index)), size.width)}>{labelOf(index)}</text>
                   </g>
                 );
               })}
