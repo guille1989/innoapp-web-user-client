@@ -1,4 +1,5 @@
 import { browserTimeZone } from "../lib/businessTimeZone";
+import { httpErrorMessage, NETWORK_ERROR_MESSAGE } from "../lib/errorMessages";
 
 const API_URL = (import.meta.env?.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "");
 
@@ -149,17 +150,26 @@ export class ApiError extends Error {
 
 async function readErrorBody(response: Response): Promise<never> {
   const body = (await response.json().catch(() => ({}))) as { error?: string };
-  const timedOut = response.status === 504 ? "La consulta tardó demasiado en responder. Probá de nuevo en unos segundos." : undefined;
-  throw new ApiError(body.error ?? timedOut ?? `La API respondió HTTP ${response.status}`, response.status);
+  throw new ApiError(httpErrorMessage(response.status, body.error), response.status);
+}
+
+/** `fetch` sin respuesta (sin conexión, DNS, CORS) lanza un TypeError con el texto crudo del navegador. */
+async function send(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (error) {
+    // Sigue siendo TypeError (el asistente lo distingue); las cancelaciones pasan tal cual.
+    if (error instanceof TypeError) throw new TypeError(NETWORK_ERROR_MESSAGE, { cause: error });
+    throw error;
+  }
 }
 
 async function request<T>(idToken: string, path: string, init?: RequestInit): Promise<T> {
   if (!API_URL) throw new Error("Falta VITE_API_BASE_URL en la configuración del frontend");
-  const response = await fetch(`${API_URL}${path}`, {
+  const response = await send(`${API_URL}${path}`, {
     ...init,
     headers: { Authorization: `Bearer ${idToken}`, "Content-Type": "application/json", ...init?.headers },
   });
-  if (response.status === 401 || response.status === 403) throw new ApiError("Tu sesión no tiene acceso a estos datos", response.status);
   if (!response.ok) return readErrorBody(response);
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
@@ -167,7 +177,7 @@ async function request<T>(idToken: string, path: string, init?: RequestInit): Pr
 /** Sin token — a diferencia de `request()`, esto es para el único endpoint público: `POST /signup` (la persona todavía no tiene ninguna credencial). */
 async function requestPublic<T>(path: string, init?: RequestInit): Promise<T> {
   if (!API_URL) throw new Error("Falta VITE_API_BASE_URL en la configuración del frontend");
-  const response = await fetch(`${API_URL}${path}`, {
+  const response = await send(`${API_URL}${path}`, {
     ...init,
     headers: { "Content-Type": "application/json", ...init?.headers },
   });

@@ -4,6 +4,7 @@ import {
   NotAuthorizedException,
   UserNotFoundException,
 } from "@aws-sdk/client-cognito-identity-provider";
+import { NETWORK_ERROR_MESSAGE } from "../lib/errorMessages";
 import type { Session } from "./session";
 export { userFromIdToken } from "./session";
 export type { Session, SessionUser } from "./session";
@@ -63,6 +64,8 @@ export function describeAuthError(err: unknown): string {
     // motivo para que alguien probando emails al azar pueda distinguirlos.
     return "Email o contraseña incorrectos.";
   }
+  // Sin conexión, el SDK deja pasar el TypeError del navegador ("Failed to fetch").
+  if (err instanceof TypeError) return NETWORK_ERROR_MESSAGE;
   if (err instanceof Error) return err.message;
   return "No se pudo iniciar sesión.";
 }

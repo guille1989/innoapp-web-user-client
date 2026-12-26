@@ -24,6 +24,6 @@ registerHooks({
       fileName: fileURLToPath(url),
       compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2023, jsx: ts.JsxEmit.ReactJSX },
     });
-    return { format: "module", source: "import.meta.env ??= {};\n" + outputText, shortCircuit: true };
+    return { format: "module", source: "import.meta.env ??= globalThis.__viteEnv ?? {};\n" + outputText, shortCircuit: true };
   },
 });
