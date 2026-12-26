@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isUnbreakableCell, parseMessageBlocks } from "../src/lib/markdownTables.ts";
+import { isUnbreakableCell, parseMessageBlocks, splitUnbreakable } from "../src/lib/markdownTables.ts";
 
 const answer = `Aquí están los **clientes**:
 
@@ -44,4 +44,21 @@ test("montos, cantidades, porcentajes y fechas cortas no se parten; los nombres 
   for (const cell of ["Arepa", "Empanada de carne desmechada con ají de la casa", "Jugo natural de maracuyá en leche 400 ml"]) {
     assert.equal(isUnbreakableCell(cell), false, cell);
   }
+});
+
+test("en celdas largas, cada monto, cantidad, porcentaje y fecha queda entero", () => {
+  const cases = {
+    "16 dic 2026 – 22 dic 2026": ["16 dic 2026", "22 dic 2026"],
+    "$ 12.500.000 (15 facturas)": ["$ 12.500.000", "15 facturas"],
+    "sábado, 26 de diciembre de 2026": ["26 de diciembre de 2026"],
+    "Jugo de maracuyá en leche 400 ml, subió 12,5 %": ["400 ml", "12,5 %"],
+    "Entre -$ 1.200.000 y COP 3.400.000 al 2026-12-26": ["-$ 1.200.000", "COP 3.400.000", "2026-12-26"],
+    "Última venta 14/12/2026 a las 3:45 p. m.": ["14/12/2026", "3:45 p. m."],
+  };
+  for (const [cell, kept] of Object.entries(cases)) {
+    const parts = splitUnbreakable(cell);
+    assert.deepEqual(parts.filter((part) => part.keep).map((part) => part.text), kept, cell);
+    assert.equal(parts.map((part) => part.text).join(""), cell);
+  }
+  assert.deepEqual(splitUnbreakable("Empanada de la casa"), [{ text: "Empanada de la casa", keep: false }]);
 });

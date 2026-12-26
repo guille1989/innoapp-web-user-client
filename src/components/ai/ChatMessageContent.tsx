@@ -1,18 +1,20 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import type { ApiReport } from "../../api/client";
 import { downloadReportCsv, printReport } from "../../lib/report";
 import type { ChatMessage } from "../../lib/conversation";
 import { formatMessageTime } from "../../lib/messageTime";
-import { isUnbreakableCell, parseMessageBlocks } from "../../lib/markdownTables";
+import { isUnbreakableCell, parseMessageBlocks, splitUnbreakable } from "../../lib/markdownTables";
 
 /**
  * El modelo marca énfasis con **negrita**. Se renderiza solo eso (como nodos de
  * React, nunca como HTML) y se respetan los saltos de línea de las listas;
  * cualquier otro markdown se muestra tal cual.
+ * Con `cell`, además, los montos, cantidades y fechas no se parten en dos líneas.
  */
-function RichText({ text }: { text: string }) {
+function RichText({ text, cell = false }: { text: string; cell?: boolean }) {
   const parts = text.split(/\*\*(.+?)\*\*/g);
-  return <span style={{ whiteSpace: "pre-wrap" }}>{parts.map((part, i) => (i % 2 === 1 ? <strong key={i}>{part}</strong> : part))}</span>;
+  const content = (part: string) => (cell ? splitUnbreakable(part).map((piece, i) => (piece.keep ? <span key={i} className="keep">{piece.text}</span> : piece.text)) : part);
+  return <span style={{ whiteSpace: "pre-wrap" }}>{parts.map((part, i) => (i % 2 === 1 ? <strong key={i}>{content(part)}</strong> : <Fragment key={i}>{content(part)}</Fragment>))}</span>;
 }
 
 /**
@@ -63,7 +65,7 @@ function RichBlocks({ text }: { text: string }) {
           <ScrollTable key={i}>
             <table className="msg-table">
               <thead><tr>{block.header.map((cell, c) => <th key={c} style={{ textAlign: block.align[c] }}><RichText text={cell} /></th>)}</tr></thead>
-              <tbody>{block.rows.map((row, r) => <tr key={r}>{row.map((cell, c) => <td key={c} className={isUnbreakableCell(cell) ? "nowrap" : cell.length > 14 ? "long" : undefined} style={{ textAlign: block.align[c] }}><RichText text={cell} /></td>)}</tr>)}</tbody>
+              <tbody>{block.rows.map((row, r) => <tr key={r}>{row.map((cell, c) => <td key={c} className={isUnbreakableCell(cell) ? "nowrap" : cell.length > 14 ? "long" : undefined} style={{ textAlign: block.align[c] }}><RichText text={cell} cell /></td>)}</tr>)}</tbody>
             </table>
           </ScrollTable>
         ),

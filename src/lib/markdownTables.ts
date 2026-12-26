@@ -13,6 +13,42 @@ export function isUnbreakableCell(cell: string): boolean {
   return text.length <= 24 && /\d/.test(text);
 }
 
+const MONTH = "(?:ene(?:ro)?|feb(?:rero)?|mar(?:zo)?|abr(?:il)?|may(?:o)?|jun(?:io)?|jul(?:io)?|ago(?:sto)?|sep(?:t(?:iembre)?)?|set(?:iembre)?|oct(?:ubre)?|nov(?:iembre)?|dic(?:iembre)?)(?![\\p{L}])\\.?";
+const NUMBER = "\\d+(?:[.,]\\d+)*";
+const CURRENCY = "(?:COP|USD|US\\$|\\$|€)";
+/** Trozos que no se parten por dentro, del más específico al más general. */
+const ATOM = new RegExp(
+  [
+    // Fechas: "26 de diciembre de 2026", "16 dic 2026", "diciembre de 2026", "2026-12-13", "14/12/2026"; y horas.
+    `\\d{1,2}\\s+(?:de\\s+)?${MONTH}(?:\\s+(?:del?\\s+)?\\d{4})?`,
+    `${MONTH}\\s+(?:\\d{1,2},\\s*|del?\\s+)?\\d{4}`,
+    "\\d{4}-\\d{2}-\\d{2}",
+    "\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?",
+    "\\d{1,2}:\\d{2}(?:\\s*[ap]\\.\\s?m\\.)?",
+    // Montos, con el signo y la moneda antes o después.
+    `(?:[-−+]\\s?)?${CURRENCY}\\s*[-−]?${NUMBER}(?:\\s+(?:millones|millón|mil)(?![\\p{L}]))?`,
+    // Porcentajes y cantidades con su unidad ("400 ml", "15 facturas"); las palabras de enlace quedan sueltas.
+    `[-−+]?${NUMBER}(?:\\s?%|\\s+(?!(?:de|del|y|e|o|a|en|con|por|al)(?![\\p{L}]))\\p{L}+\\.?)?`,
+  ].join("|"),
+  "giu",
+);
+
+/**
+ * Divide el texto de una celda en trozos; los de `keep` (montos, cantidades,
+ * porcentajes y fechas) van en una sola línea. Unidos dan el texto original.
+ */
+export function splitUnbreakable(text: string): Array<{ text: string; keep: boolean }> {
+  const parts: Array<{ text: string; keep: boolean }> = [];
+  let last = 0;
+  for (const match of text.matchAll(ATOM)) {
+    if (match.index > last) parts.push({ text: text.slice(last, match.index), keep: false });
+    parts.push({ text: match[0], keep: true });
+    last = match.index + match[0].length;
+  }
+  if (last < text.length) parts.push({ text: text.slice(last), keep: false });
+  return parts;
+}
+
 const NUMERIC_CELL = /^[$€]?\s*-?[\d.,]+\s*[%$€]?$/;
 
 function splitRow(line: string): string[] {

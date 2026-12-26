@@ -357,6 +357,7 @@ button { border: 0; background: none; cursor: pointer; }
 .msg-table td { font-variant-numeric: tabular-nums; }
 /* !important: RichText fija pre-wrap en línea. */
 .msg-table td.nowrap > span { white-space: nowrap !important; }
+.msg-table td .keep { white-space: nowrap; }
 .msg-table td.long > span { display: block; min-width: 9em; max-width: 22em; }
 .msg-table tbody tr:last-child td { border-bottom: 0; }
 .msg-table tbody tr:hover td { background: rgba(var(--ink-rgb),.035); }
