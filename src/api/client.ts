@@ -1,5 +1,5 @@
 import { browserTimeZone } from "../lib/businessTimeZone";
-import { httpErrorMessage, NETWORK_ERROR_MESSAGE } from "../lib/errorMessages";
+import { httpErrorMessage, NETWORK_ERROR_MESSAGE, UNREADABLE_RESPONSE_MESSAGE } from "../lib/errorMessages";
 
 const API_URL = (import.meta.env?.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "");
 
@@ -154,9 +154,26 @@ export class ApiError extends Error {
   }
 }
 
+const isAbort = (error: unknown) => (error as { name?: string } | null)?.name === "AbortError";
+
 async function readErrorBody(response: Response): Promise<never> {
-  const body = (await response.json().catch(() => ({}))) as { error?: string };
-  throw new ApiError(httpErrorMessage(response.status, body.error), response.status);
+  const body = (await response.json().catch((error: unknown) => {
+    if (isAbort(error)) throw error;
+    return null;
+  })) as { error?: unknown } | null;
+  throw new ApiError(httpErrorMessage(response.status, body?.error), response.status);
+}
+
+/** Cuerpo de una respuesta correcta. Si llega cortado o no es JSON, el error del motor no le sirve a la persona. */
+async function readBody<T>(response: Response): Promise<T> {
+  try {
+    return (await response.json()) as T;
+  } catch (error) {
+    if (isAbort(error)) throw error;
+    // Conexión cortada a mitad del cuerpo: mismo tratamiento que no haber podido conectarse.
+    if (error instanceof TypeError) throw new TypeError(NETWORK_ERROR_MESSAGE, { cause: error });
+    throw new ApiError(UNREADABLE_RESPONSE_MESSAGE, response.status);
+  }
 }
 
 /** `fetch` sin respuesta (sin conexión, DNS, CORS) lanza un TypeError con el texto crudo del navegador. */
@@ -177,7 +194,7 @@ async function request<T>(idToken: string, path: string, init?: RequestInit): Pr
     headers: { Authorization: `Bearer ${idToken}`, "Content-Type": "application/json", ...init?.headers },
   });
   if (!response.ok) return readErrorBody(response);
-  return (response.status === 204 ? undefined : await response.json()) as T;
+  return response.status === 204 ? (undefined as T) : readBody<T>(response);
 }
 
 /** Sin token — a diferencia de `request()`, esto es para el único endpoint público: `POST /signup` (la persona todavía no tiene ninguna credencial). */
@@ -188,7 +205,7 @@ async function requestPublic<T>(path: string, init?: RequestInit): Promise<T> {
     headers: { "Content-Type": "application/json", ...init?.headers },
   });
   if (!response.ok) return readErrorBody(response);
-  return (await response.json()) as T;
+  return readBody<T>(response);
 }
 
 export const api = {

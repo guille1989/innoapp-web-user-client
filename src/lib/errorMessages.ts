@@ -5,6 +5,8 @@
  */
 export const NETWORK_ERROR_MESSAGE = "No pudimos conectarnos. Revisa tu conexión a internet e inténtalo de nuevo.";
 
+export const UNREADABLE_RESPONSE_MESSAGE = "No pudimos leer la respuesta del servidor. Inténtalo de nuevo en unos segundos.";
+
 /** Texto del servidor que solo dice que falló la autenticación: no le sirve a la persona. */
 const GENERIC_AUTH_TEXT = new Set(["no autenticado", "unauthorized", "forbidden"]);
 
