@@ -1,8 +1,6 @@
 import {
   CognitoIdentityProviderClient,
   InitiateAuthCommand,
-  NotAuthorizedException,
-  UserNotFoundException,
 } from "@aws-sdk/client-cognito-identity-provider";
 import { NETWORK_ERROR_MESSAGE } from "../lib/errorMessages";
 import type { Session } from "./session";
@@ -58,14 +56,29 @@ export async function refreshSession(refreshToken: string): Promise<Session> {
   };
 }
 
+const BLOCKED_ACCOUNT = "Esta cuenta está bloqueada.";
+const TOO_MANY_ATTEMPTS = "Hiciste demasiados intentos. Espera unos minutos y vuelve a intentarlo.";
+const AUTH_MESSAGES: Record<string, string> = {
+  // Mismo mensaje para "no existe" y "contraseña incorrecta" — no hay
+  // motivo para que alguien probando emails al azar pueda distinguirlos.
+  NotAuthorizedException: "Email o contraseña incorrectos.",
+  UserNotFoundException: "Email o contraseña incorrectos.",
+  TooManyRequestsException: TOO_MANY_ATTEMPTS,
+  TooManyFailedAttemptsException: TOO_MANY_ATTEMPTS,
+  LimitExceededException: TOO_MANY_ATTEMPTS,
+  UserNotConfirmedException: "Tu cuenta todavía no está confirmada. Avisa a quien administra tu cuenta.",
+  PasswordResetRequiredException: "Tienes que restablecer tu contraseña. Avisa a quien administra tu cuenta.",
+  InvalidParameterException: "Revisa el email y la contraseña e inténtalo de nuevo.",
+};
+const AUTH_FALLBACK = "No pudimos iniciar sesión. Inténtalo de nuevo en unos minutos.";
+
 export function describeAuthError(err: unknown): string {
-  if (err instanceof NotAuthorizedException || err instanceof UserNotFoundException) {
-    // Mismo mensaje para "no existe" y "contraseña incorrecta" — no hay
-    // motivo para que alguien probando emails al azar pueda distinguirlos.
-    return "Email o contraseña incorrectos.";
-  }
   // Sin conexión, el SDK deja pasar el TypeError del navegador ("Failed to fetch").
   if (err instanceof TypeError) return NETWORK_ERROR_MESSAGE;
-  if (err instanceof Error) return err.message;
-  return "No se pudo iniciar sesión.";
+  if (!(err instanceof Error)) return AUTH_FALLBACK;
+  // El registro también pasa por aquí: los errores de nuestra API y los propios (name "Error") ya vienen en español.
+  if (err.name === "Error") return err.message;
+  // El trigger PreAuthentication antepone "PreAuthentication failed with error " a su texto.
+  if (err.name === "UserLambdaValidationException" && err.message.includes(BLOCKED_ACCOUNT)) return BLOCKED_ACCOUNT;
+  return AUTH_MESSAGES[err.name] ?? AUTH_FALLBACK;
 }
