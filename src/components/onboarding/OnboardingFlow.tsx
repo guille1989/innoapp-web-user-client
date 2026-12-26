@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ApiActivationCode, ApiAgent, ApiOnboardingState, ApiTicket, ApiWidget, OnboardingAction } from "../../api/client";
 import { AGENT_DOWNLOAD_URL, AGENT_VERSION } from "../robots/agentInstall";
 
@@ -60,6 +60,10 @@ export function OnboardingFlow({ businessName, state, agents, codes, tickets, wi
     return () => window.clearInterval(timer);
   }, [step, onRefresh]);
 
+  // Cada paso empieza arriba aunque el anterior haya quedado desplazado.
+  const shellRef = useRef<HTMLElement>(null);
+  useEffect(() => { shellRef.current?.scrollTo(0, 0); }, [step]);
+
   const progress = useMemo(() => Math.round(index / (STEPS.length - 1) * 100), [index]);
 
   async function copyCode(code: string) {
@@ -93,7 +97,7 @@ export function OnboardingFlow({ businessName, state, agents, codes, tickets, wi
   }
 
   return (
-    <main className="onboarding-shell force-dark">
+    <main className="onboarding-shell force-dark" ref={shellRef}>
       <div className="onboarding-grid" />
       <header className="onboarding-header">
         <div className="onboarding-brand"><img src="/brand/innoapp-mark.png" alt="" /><strong>Inno<span>App</span></strong></div>
