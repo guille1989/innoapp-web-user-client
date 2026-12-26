@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseMessageBlocks } from "../src/lib/markdownTables.ts";
+import { isUnbreakableCell, parseMessageBlocks } from "../src/lib/markdownTables.ts";
 
 const answer = `Aquí están los **clientes**:
 
@@ -35,4 +35,13 @@ test("respeta la alineación explícita y rellena celdas faltantes", () => {
 
 test("una barra sin fila separadora no es tabla", () => {
   assert.equal(parseMessageBlocks("| solo una línea |\notra").length, 1);
+});
+
+test("montos, cantidades, porcentajes y fechas cortas no se parten; los nombres largos sí", () => {
+  for (const cell of ["$ 128.450.000", "-$ 12.500", "COP 7.000", "**$ 9.800**", "12.450", "62,5 %", "12 dic 2026", "2026-12-13", "14/12/2026"]) {
+    assert.equal(isUnbreakableCell(cell), true, cell);
+  }
+  for (const cell of ["Arepa", "Empanada de carne desmechada con ají de la casa", "Jugo natural de maracuyá en leche 400 ml"]) {
+    assert.equal(isUnbreakableCell(cell), false, cell);
+  }
 });

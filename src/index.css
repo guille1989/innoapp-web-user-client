@@ -333,11 +333,24 @@ button { border: 0; background: none; cursor: pointer; }
 .ai-chat-tools .ai-send { width: 40px; height: 40px; border-radius: 50%; }
 .ai-chat-tools .ai-send:disabled { opacity: .4; cursor: default; }
 @media (pointer: coarse) { .ai-chat-input textarea { font-size: max(16px, calc(14px * var(--afs, 1))); } }
-.msg-table-wrap { max-width: 100%; margin: 8px 0; overflow-x: auto; border: 1px solid var(--border); border-radius: 9px; }
+/* La burbuja es hija de un flex: sin min-width 0 una tabla ancha la saca de la pantalla. */
+.msg-bubble { min-width: 0; }
+.msg-table-block { margin: 8px 0; }
+.msg-table-frame { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 9px; }
+.msg-table-frame::before, .msg-table-frame::after { content: ""; position: absolute; z-index: 1; top: 0; bottom: 0; width: 28px; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.msg-table-frame::before { left: 0; background: linear-gradient(90deg, rgba(var(--shade-rgb), .45), transparent); }
+.msg-table-frame::after { right: 0; background: linear-gradient(270deg, rgba(var(--shade-rgb), .45), transparent); }
+.msg-table-frame.more-left::before, .msg-table-frame.more-right::after { opacity: 1; }
+.msg-table-wrap { max-width: 100%; overflow-x: auto; }
+.msg-table-wrap:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
+.msg-table-hint { margin-top: 3px; color: var(--muted); font-size: .85em; text-align: right; }
 .msg-table { width: 100%; border-collapse: collapse; font-size: inherit; line-height: 1.4; }
 .msg-table th,.msg-table td { padding: 6px 10px; border-bottom: 1px solid var(--border); }
 .msg-table th { position: sticky; top: 0; background: rgba(var(--ink-rgb),.06); color: var(--muted); font-weight: 700; white-space: nowrap; }
 .msg-table td { font-variant-numeric: tabular-nums; }
+/* !important: RichText fija pre-wrap en línea. */
+.msg-table td.nowrap > span { white-space: nowrap !important; }
+.msg-table td.long > span { display: block; min-width: 9em; max-width: 22em; }
 .msg-table tbody tr:last-child td { border-bottom: 0; }
 .msg-table tbody tr:hover td { background: rgba(var(--ink-rgb),.035); }
 /* Avisos del asesor del negocio (Innova): portada de la vista IA y contador de la pestaña. */

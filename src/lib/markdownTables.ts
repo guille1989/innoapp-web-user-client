@@ -3,6 +3,16 @@ export type MessageBlock =
   | { type: "text"; text: string }
   | { type: "table"; header: string[]; align: TableAlign[]; rows: string[][] };
 
+/**
+ * Celdas que no se parten en dos líneas: montos, cantidades, porcentajes y
+ * fechas cortas ("$ 128.450.000", "12 dic 2026"). Todas son cortas y llevan
+ * algún dígito; los textos largos sí pueden ocupar varias líneas.
+ */
+export function isUnbreakableCell(cell: string): boolean {
+  const text = cell.replace(/\*\*/g, "").trim();
+  return text.length <= 24 && /\d/.test(text);
+}
+
 const NUMERIC_CELL = /^[$€]?\s*-?[\d.,]+\s*[%$€]?$/;
 
 function splitRow(line: string): string[] {

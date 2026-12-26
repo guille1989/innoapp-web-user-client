@@ -1,7 +1,8 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ApiReport } from "../../api/client";
 import { downloadReportCsv, printReport } from "../../lib/report";
 import type { ChatMessage } from "../../lib/conversation";
-import { parseMessageBlocks } from "../../lib/markdownTables";
+import { isUnbreakableCell, parseMessageBlocks } from "../../lib/markdownTables";
 
 /**
  * El modelo marca énfasis con **negrita**. Se renderiza solo eso (como nodos de
@@ -11,6 +12,41 @@ import { parseMessageBlocks } from "../../lib/markdownTables";
 function RichText({ text }: { text: string }) {
   const parts = text.split(/\*\*(.+?)\*\*/g);
   return <span style={{ whiteSpace: "pre-wrap" }}>{parts.map((part, i) => (i % 2 === 1 ? <strong key={i}>{part}</strong> : part))}</span>;
+}
+
+/**
+ * Contenedor de una tabla que no cabe: se desliza de lado y muestra un borde
+ * degradado y un aviso mientras quede contenido por ver.
+ */
+function ScrollTable({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ overflow: false, left: false, right: false });
+
+  function measure() {
+    const el = ref.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    const next = { overflow: max > 1, left: el.scrollLeft > 1, right: max - el.scrollLeft > 1 };
+    setEdges((current) => (current.overflow === next.overflow && current.left === next.left && current.right === next.right ? current : next));
+  }
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    if (el.firstElementChild) observer.observe(el.firstElementChild);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div className="msg-table-block">
+      <div className={`msg-table-frame${edges.left ? " more-left" : ""}${edges.right ? " more-right" : ""}`}>
+        <div className="msg-table-wrap" ref={ref} onScroll={measure} {...(edges.overflow ? { tabIndex: 0, role: "region", "aria-label": "Tabla, desliza para ver más columnas" } : {})}>{children}</div>
+      </div>
+      {edges.overflow && <div className="msg-table-hint" aria-hidden="true">Desliza para ver más ↔</div>}
+    </div>
+  );
 }
 
 /** Texto con negrita y tablas markdown; las tablas se arman con nodos de React. */
@@ -23,12 +59,12 @@ function RichBlocks({ text }: { text: string }) {
         block.type === "text" ? (
           <div key={i}><RichText text={block.text} /></div>
         ) : (
-          <div className="msg-table-wrap" key={i}>
+          <ScrollTable key={i}>
             <table className="msg-table">
               <thead><tr>{block.header.map((cell, c) => <th key={c} style={{ textAlign: block.align[c] }}><RichText text={cell} /></th>)}</tr></thead>
-              <tbody>{block.rows.map((row, r) => <tr key={r}>{row.map((cell, c) => <td key={c} style={{ textAlign: block.align[c] }}><RichText text={cell} /></td>)}</tr>)}</tbody>
+              <tbody>{block.rows.map((row, r) => <tr key={r}>{row.map((cell, c) => <td key={c} className={isUnbreakableCell(cell) ? "nowrap" : cell.length > 14 ? "long" : undefined} style={{ textAlign: block.align[c] }}><RichText text={cell} /></td>)}</tr>)}</tbody>
             </table>
-          </div>
+          </ScrollTable>
         ),
       )}
     </>
