@@ -22,17 +22,21 @@ export function configureAmountFormat(opts: AmountFormatOptions = {}): void {
 export function fmtAmount(n: number, opts?: AmountFormatOptions): string {
   const currency = opts?.currency ?? configured.currency;
   const locale = opts?.locale ?? configured.locale ?? "es-AR";
-  const value = Math.round(n);
   if (currency) {
     try {
       return new Intl.NumberFormat(locale, {
         style: "currency",
         currency,
         maximumFractionDigits: 0,
-      }).format(value);
+      }).format(Math.round(n));
     } catch {
       // currency/locale inválidos: cae al formato sin símbolo
     }
   }
-  return value.toLocaleString(locale);
+  return fmtCount(n, { locale });
+}
+
+/** Conteos y cantidades: mismo redondeo y separador de miles que los montos, nunca con moneda. */
+export function fmtCount(n: number, opts?: Pick<AmountFormatOptions, "locale">): string {
+  return Math.round(n).toLocaleString(opts?.locale ?? configured.locale ?? "es-AR");
 }

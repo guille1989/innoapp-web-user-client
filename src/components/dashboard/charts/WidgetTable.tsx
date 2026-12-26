@@ -87,7 +87,7 @@ export function WidgetTable({ widget: w }: { widget: Widget }) {
                       row.label
                     )}
                   </td>
-                  <td className={`n${!row.value ? " zero" : ""}`}>{row.value === null ? "—" : formatWidgetValue(w.field, row.value)}</td>
+                  <td className={`n${!row.value ? " zero" : ""}`}>{row.value === null ? "—" : formatWidgetValue(w, row.value)}</td>
                 </tr>
               );
             })}
@@ -96,7 +96,7 @@ export function WidgetTable({ widget: w }: { widget: Widget }) {
             <tfoot>
               <tr>
                 <td>Total</td>
-                <td className="n">{formatWidgetValue(w.field, total)}</td>
+                <td className="n">{formatWidgetValue(w, total)}</td>
               </tr>
             </tfoot>
           )}

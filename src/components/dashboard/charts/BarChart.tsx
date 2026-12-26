@@ -63,7 +63,7 @@ export function BarChart({ widget: w }: { widget: Widget }) {
                 key={row.key}
                 className={`bar-row${active === index ? " active" : ""}${active !== null && active !== index ? " dimmed" : ""}`}
                 tabIndex={0}
-                aria-label={`${w.keyLabels?.[row.key] ?? row.key}:${formatWidgetValue(w.field, row.value)} ${metricLabel(w, row.value)}`}
+                aria-label={`${w.keyLabels?.[row.key] ?? row.key}:${formatWidgetValue(w, row.value)} ${metricLabel(w, row.value)}`}
                 onPointerEnter={(e) => setHover({ index, x: pointerX(e, e.currentTarget.parentElement) })}
                 onFocus={() => setHover((current) => (current?.index === index ? current : { index, x: size.width / 2 }))}
                 onBlur={() => setHover(null)}
@@ -84,7 +84,7 @@ export function BarChart({ widget: w }: { widget: Widget }) {
             avoid={{ top: activeTop, bottom: activeTop + rowHeight }}
             containerWidth={size.width}
             containerHeight={size.height}
-            value={formatWidgetValue(w.field, activeRow.value)}
+            value={formatWidgetValue(w, activeRow.value)}
             unit={metricLabel(w, activeRow.value)}
             label={w.keyLabels?.[activeRow.key] ?? activeRow.key}
             extra={additive && total > 0 ? `${((activeRow.value / total) * 100).toLocaleString("es-AR", { maximumFractionDigits: 1 })}% del total` : undefined}

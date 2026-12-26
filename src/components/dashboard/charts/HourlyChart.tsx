@@ -192,7 +192,7 @@ export function HourlyChart({ widget: w }: { widget: Widget }) {
 
   const fullHourLabel = (hour: number) => (cumulative ? `Hoy, hasta las ${hour}:59` : `Hoy, ${hour}:00 – ${hour}:59`);
   const unitFor = (value: number) => metricLabel(w, value);
-  const fmt = (value: number) => formatWidgetValue(w.field, value);
+  const fmt = (value: number) => formatWidgetValue(w, value);
   const activeValue = activeIndex !== null ? today[activeIndex] : null;
   const activeYesterday = activeIndex !== null && yesterday ? yesterday[activeIndex] : null;
   const summary = `${w.title}, ${subtitle.toLowerCase()}. ${todayEnd !== null ? `Hoy ${fmt(todayEnd)} ${unitFor(todayEnd)}` : "Sin ventas hoy"}${yesterdayEnd !== null ? `, ayer a esta hora ${fmt(yesterdayEnd)}` : ""}. Usa las flechas para recorrer las horas.`;

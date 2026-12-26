@@ -169,7 +169,7 @@ export function LineChart({ widget: w }: { widget: Widget }) {
   const unitFor = (value: number) => metricLabel(w, value);
   const activePoint = activeIndex !== null ? points[activeIndex] : null;
   const partial = activePoint && view.granularity !== "day" && (activePoint.key < range.from || periodEndKey(activePoint.key, view.granularity) > range.to);
-  const summary = `${w.title}, ${shortRangeLabel(range.from, range.to)}. Máximo ${formatWidgetValue(w.field, maxValue)} ${unitFor(maxValue)}${maxIndex >= 0 ? ` (${fullPeriodLabel(points[maxIndex].key, view.granularity)})` : ""}. Usa las flechas para recorrer los periodos.`;
+  const summary = `${w.title}, ${shortRangeLabel(range.from, range.to)}. Máximo ${formatWidgetValue(w, maxValue)} ${unitFor(maxValue)}${maxIndex >= 0 ? ` (${fullPeriodLabel(points[maxIndex].key, view.granularity)})` : ""}. Usa las flechas para recorrer los periodos.`;
 
   return (
     <div className="line-chart">
@@ -231,7 +231,7 @@ export function LineChart({ widget: w }: { widget: Widget }) {
               y={activePoint.value !== null ? yAt(activePoint.value) : MARGIN.top}
               containerWidth={size.width}
               containerHeight={size.height}
-              value={activePoint.value === null ? "Sin datos" : formatWidgetValue(w.field, activePoint.value)}
+              value={activePoint.value === null ? "Sin datos" : formatWidgetValue(w, activePoint.value)}
               unit={activePoint.value === null ? "" : unitFor(activePoint.value)}
               label={fullPeriodLabel(activePoint.key, view.granularity)}
               extra={partial ? "Periodo parcial: solo cuenta los días del rango" : undefined}
@@ -246,7 +246,7 @@ export function LineChart({ widget: w }: { widget: Widget }) {
           {points.map((point) => (
             <tr key={point.key}>
               <th scope="row">{fullPeriodLabel(point.key, view.granularity)}</th>
-              <td>{point.value === null ? "Sin datos" : formatWidgetValue(w.field, point.value)}</td>
+              <td>{point.value === null ? "Sin datos" : formatWidgetValue(w, point.value)}</td>
             </tr>
           ))}
         </tbody>

@@ -1,4 +1,4 @@
-import { fmtAmount } from "../data/format";
+import { fmtAmount, fmtCount } from "../data/format";
 import type {
   Aggregation,
   AggregatableField,
@@ -7,10 +7,15 @@ import type {
   GroupField,
 } from "../types";
 
-export function formatWidgetValue(_field: AggregatableField, value: number): string {
-  // Todos los campos (montos y conteos) se muestran como número pelado por
-  // ahora — ver nota en data/format.ts sobre moneda por tenant.
-  return fmtAmount(value);
+/**
+ * Valor de una métrica de widget. Los montos llevan la moneda del negocio si
+ * está configurada; los conteos (de tickets, o `count` sobre cualquier campo) y
+ * las cantidades de unidades nunca la llevan. La métrica secundaria de un KPI
+ * se pasa con su propio campo y agregación.
+ */
+export function formatWidgetValue(metric: { field: AggregatableField; agg?: Aggregation }, value: number): string {
+  const isCount = metric.field === "event_count" || metric.field === "quantity" || metric.agg === "count";
+  return isCount ? fmtCount(value) : fmtAmount(value);
 }
 
 const GROUP_KEY: Record<GroupField, (e: BusinessEvent) => string> = {

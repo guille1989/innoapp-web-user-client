@@ -131,14 +131,14 @@ export function DonutChart({ widget: w }: { widget: Widget }) {
             key={slice.key}
             className={`legend-row${active === slice.key ? " active" : ""}${active && active !== slice.key ? " dimmed" : ""}`}
             tabIndex={0}
-            aria-label={`${slice.label}: ${formatWidgetValue(w.field, slice.value)} ${metricLabel(w, slice.value)}${additive ? `, ${share(slice.value)}` : ""}`}
+            aria-label={`${slice.label}: ${formatWidgetValue(w, slice.value)} ${metricLabel(w, slice.value)}${additive ? `, ${share(slice.value)}` : ""}`}
             onPointerEnter={() => setActive(slice.key)}
             onFocus={() => setActive(slice.key)}
             onBlur={() => setActive(null)}
           >
             <i style={{ background: slice.color }} />
             <span title={slice.label}>{slice.label}</span>
-            <b>{formatWidgetValue(w.field, slice.value)}</b>
+            <b>{formatWidgetValue(w, slice.value)}</b>
             {additive && <small>{share(slice.value)}</small>}
           </li>
         ))}

@@ -1,4 +1,3 @@
-import { fmtAmount } from "../data/format";
 import { AGG_LABELS, FIELD_LABELS } from "../data/widgetLabels";
 import { effectiveTimeZone } from "./businessTimeZone";
 import { isHoliday } from "./holidays";
@@ -273,9 +272,4 @@ const AXIS_COMPACT = new Intl.NumberFormat("es-AR", { notation: "compact", maxim
 /** Marcas de eje y etiquetas sobre la gráfica: "1.250" se lee entero, "1,3 M" se compacta. */
 export function fmtAxis(value: number): string {
   return Math.abs(value) < 10_000 ? AXIS_SMALL.format(value) : AXIS_COMPACT.format(value);
-}
-
-/** Valor completo para tooltips — mismo formato que el resto del dashboard. */
-export function fmtFull(value: number): string {
-  return fmtAmount(value);
 }
