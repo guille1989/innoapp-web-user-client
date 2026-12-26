@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { formatWidgetValue } from "../../../lib/aggregate";
 import { fmtLabel, isAdditive, metricLabel } from "../../../lib/chartScale";
 import { CHART_OTHER_COLOR, CHART_PALETTE } from "../../../data/widgetLabels";
@@ -72,6 +73,42 @@ function arcPath(start: number, end: number, outer: number, inner: number, cente
   return `M${point(outer, start)}A${outer},${outer} 0 ${large} 1 ${point(outer, end)}L${point(inner, end)}A${inner},${inner} 0 ${large} 0 ${point(inner, start)}Z`;
 }
 
+/**
+ * Leyenda que no siempre cabe (texto grande, widget bajo): mientras queden filas
+ * por ver muestra un aviso debajo, porque en el celular no hay barra de scroll.
+ */
+function DonutLegend({ children }: { children: ReactNode }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const [{ overflow, more }, setState] = useState({ overflow: false, more: false });
+
+  function measure() {
+    const box = boxRef.current;
+    const list = listRef.current;
+    if (!box || !list) return;
+    // Se compara contra la caja (no contra la lista) para que mostrar el aviso no cambie el resultado.
+    const next = { overflow: list.scrollHeight > box.clientHeight + 1, more: list.scrollHeight - list.clientHeight - list.scrollTop > 1 };
+    setState((current) => (current.overflow === next.overflow && current.more === next.more ? current : next));
+  }
+
+  // Cada render: cambian las filas, el tamaño del texto o el propio aviso.
+  useLayoutEffect(measure);
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(measure);
+    if (boxRef.current) observer.observe(boxRef.current);
+    // La lista tiene alto fijo: las filas se observan aparte (p. ej. al cargar la fuente).
+    for (const row of listRef.current?.children ?? []) observer.observe(row);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div className="donut-legend-box" ref={boxRef}>
+      <ul className="donut-legend" ref={listRef} onScroll={measure}>{children}</ul>
+      {overflow && <div className="donut-more-hint" aria-hidden="true" style={{ visibility: more ? "visible" : "hidden" }}>Desliza para ver más ↓</div>}
+    </div>
+  );
+}
+
 export function DonutChart({ widget: w }: { widget: Widget }) {
   const rows = w.data ?? [];
   const [period] = usePeriod();
@@ -130,7 +167,7 @@ export function DonutChart({ widget: w }: { widget: Widget }) {
           ) : null}
         </div>
       </div>
-      <ul className="donut-legend">
+      <DonutLegend>
         {slices.map((slice) => (
           <li
             key={slice.key}
@@ -148,7 +185,7 @@ export function DonutChart({ widget: w }: { widget: Widget }) {
           </li>
         ))}
         {hidden > 0 && <li className="legend-more">+{hidden} más</li>}
-      </ul>
+      </DonutLegend>
     </div>
   );
 }
