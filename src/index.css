@@ -42,7 +42,7 @@ button { border: 0; background: none; cursor: pointer; }
 .glass { background: rgba(var(--surface-rgb),.78); border: 1px solid var(--border); box-shadow: 0 12px 44px rgba(var(--shade-rgb),.38); backdrop-filter: blur(18px); }
 
 /* Login */
-.login-screen { height: 100dvh; display: grid; grid-template-columns: repeat(2,minmax(min(420px,50%),1fr)); background: #000; overflow: auto; }
+.login-screen { height: 100dvh; display: grid; grid-template-columns: repeat(2,minmax(min(420px,50%),1fr)); grid-auto-rows: minmax(max-content,1fr); background: #000; overflow: auto; }
 .login-story { min-height: 100dvh; position: relative; overflow: hidden; padding: 44px 54px; display: flex; flex-direction: column; justify-content: space-between; background: linear-gradient(155deg,#0d1520,#1b2638 54%,#080d14); border-right: 1px solid rgba(var(--ink-rgb),.06); }
 .login-grid { position: absolute; inset: 0; opacity: .025; background-image: linear-gradient(var(--teal) 1px,transparent 1px),linear-gradient(90deg,var(--teal) 1px,transparent 1px); background-size: 48px 48px; }
 .login-glow { position: absolute; border-radius: 50%; pointer-events: none; }
