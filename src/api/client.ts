@@ -69,7 +69,13 @@ export interface ApiAssistantAnswer { answer: string; report?: ApiReport; report
 export interface ApiReportListItem { reportId: string; title: string; createdAt: string; expiresAt: string }
 export interface ApiStoredReport { reportId: string; summary: string; report: ApiReport; createdAt: string; expiresAt: string }
 export interface ApiAssistantHistoryTurn { role: "user" | "assistant"; text: string }
-export interface ApiStoredMessage { role: "user" | "ai"; text: string; reportId?: string }
+export interface ApiStoredMessage {
+  role: "user" | "ai";
+  text: string;
+  reportId?: string;
+  /** ISO UTC con milisegundos. Falta en los mensajes viejos; el backend rechaza null o vacío. */
+  sentAt?: string;
+}
 export interface ApiConversationSummary { conversationId: string; title: string; createdAt: string; updatedAt: string; expiresAt: string }
 export interface ApiConversation extends ApiConversationSummary { messages: ApiStoredMessage[]; history: ApiAssistantHistoryTurn[] }
 export interface ApiOnboardingState {

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { IconPlus, IconSend } from "../icons";
 import { useFontLevel } from "../dashboard/fontScale";
 import { useConversationList } from "../../hooks/useConversationList";
-import { ChatMessageContent } from "./ChatMessageContent";
+import { useDayKey } from "../../hooks/useDayKey";
+import { ChatMessageRow } from "./ChatMessageContent";
 import { AttentionPanel } from "./AttentionPanel";
 import { ConversationSidebar, IconSidebar } from "./ConversationSidebar";
 import { SUGGESTED, useAssistantChat } from "./useAssistantChat";
@@ -29,6 +30,7 @@ const isNarrow = () => typeof window !== "undefined" && window.matchMedia("(max-
 export function AiChatView({ active, onCreateWidget, idToken, businessName, profile, onReportSaved, attention, suggestedPrompts }: AiChatViewProps) {
   const suggested = suggestedPrompts?.length ? suggestedPrompts : SUGGESTED;
   const list = useConversationList(idToken);
+  useDayKey();
   const { messages, typing, ready, blocked, usageNotice, activeId, send, startNewConversation, openConversation } = useAssistantChat({
     idToken, onCreateWidget, onReportSaved, persist: true, onConversationSaved: list.upsert, businessName, profile,
   });
@@ -114,7 +116,7 @@ export function AiChatView({ active, onCreateWidget, idToken, businessName, prof
             <div className="ai-chat-body" ref={bodyRef}>
               <div className="ai-chat-thread">
                 {/* El saludo inicial (siempre el primero) solo acompaña a la vista en blanco, no a una conversación guardada. */}
-                {messages.filter((message, i) => !(i === 0 && message.transient)).map((message) => <div className={`msg ${message.role}`} key={message.id}><div className="msg-avatar">{message.role === "ai" ? "IA" : "Tú"}</div><div className="msg-bubble"><ChatMessageContent message={message} businessName={businessName} /></div></div>)}
+                {messages.filter((message, i) => !(i === 0 && message.transient)).map((message) => <ChatMessageRow key={message.id} message={message} businessName={businessName} />)}
                 {typing && <div className="msg ai"><div className="msg-avatar">IA</div><div className="msg-bubble"><div className="typing"><span /><span /><span /></div></div></div>}
               </div>
             </div>

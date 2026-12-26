@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { IconAi, IconClose, IconSend } from "../icons";
 import { TextSizeControl } from "../dashboard/TextSizeControl";
 import { useFontLevel } from "../dashboard/fontScale";
-import { ChatMessageContent } from "./ChatMessageContent";
+import { ChatMessageRow } from "./ChatMessageContent";
+import { useDayKey } from "../../hooks/useDayKey";
 import { SUGGESTED, useAssistantChat } from "./useAssistantChat";
 import type { ApiBusinessProfile } from "../../api/client";
 import type { Widget } from "../../types";
@@ -27,6 +28,7 @@ export function AiSheet({ open, onOpen, onClose, onCreateWidget, idToken, busine
   const suggested = suggestedPrompts?.length ? suggestedPrompts : SUGGESTED;
   const { messages, typing, blocked, usageNotice, send } = useAssistantChat({ idToken, onCreateWidget, onReportSaved, businessName, profile });
   const [fontLevel, setFontLevel] = useFontLevel();
+  useDayKey();
   const [input, setInput] = useState("");
   const [dockInput, setDockInput] = useState("");
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -64,7 +66,7 @@ export function AiSheet({ open, onOpen, onClose, onCreateWidget, idToken, busine
           <button className="ai-close" onClick={onClose} aria-label="Cerrar Innova"><IconClose /></button>
         </header>
         <div className="ai-body" ref={bodyRef}>
-          {messages.map((message) => <div className={`msg ${message.role}`} key={message.id}><div className="msg-avatar">{message.role === "ai" ? "IA" : "Tú"}</div><div className="msg-bubble"><ChatMessageContent message={message} businessName={businessName} /></div></div>)}
+          {messages.map((message) => <ChatMessageRow key={message.id} message={message} businessName={businessName} />)}
           {typing && <div className="msg ai"><div className="msg-avatar">IA</div><div className="msg-bubble"><div className="typing"><span /><span /><span /></div></div></div>}
         </div>
         <div className="suggested">{suggested.map((item) => <button className="chip" key={item.q} onClick={() => ask(item.q)}>{item.label}</button>)}</div>

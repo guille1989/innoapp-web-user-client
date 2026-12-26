@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ApiReport } from "../../api/client";
 import { downloadReportCsv, printReport } from "../../lib/report";
 import type { ChatMessage } from "../../lib/conversation";
+import { formatMessageTime } from "../../lib/messageTime";
 import { isUnbreakableCell, parseMessageBlocks } from "../../lib/markdownTables";
 
 /**
@@ -84,7 +85,21 @@ function ReportMessage({ answer, report, businessName, saved }: { answer: string
   );
 }
 
-export function ChatMessageContent({ message, businessName }: { message: ChatMessage; businessName: string }) {
+/** Avatar, burbuja y, debajo de ella, la fecha del mensaje (si la tiene). */
+export function ChatMessageRow({ message, businessName }: { message: ChatMessage; businessName: string }) {
+  const time = formatMessageTime(message.sentAt);
+  return (
+    <div className={`msg ${message.role}`}>
+      <div className="msg-avatar">{message.role === "ai" ? "IA" : "Tú"}</div>
+      <div className="msg-body">
+        <div className="msg-bubble"><ChatMessageContent message={message} businessName={businessName} /></div>
+        {time && <time className="msg-time" dateTime={message.sentAt}>{time}</time>}
+      </div>
+    </div>
+  );
+}
+
+function ChatMessageContent({ message, businessName }: { message: ChatMessage; businessName: string }) {
   if (message.role === "user") return <>{message.text}</>;
   if (message.report) return <ReportMessage answer={message.text} report={message.report} businessName={businessName} saved={Boolean(message.reportId)} />;
   return <RichBlocks text={message.text} />;

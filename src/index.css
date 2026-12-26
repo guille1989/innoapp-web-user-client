@@ -337,6 +337,11 @@ button { border: 0; background: none; cursor: pointer; }
 @media (pointer: coarse) { .ai-chat-input textarea { font-size: max(16px, calc(14px * var(--afs, 1))); } }
 /* La burbuja es hija de un flex: sin min-width 0 una tabla ancha la saca de la pantalla. */
 .msg-bubble { min-width: 0; }
+/* La fecha va debajo de la burbuja: la columna la alinea con ella sin estirarla ni mover el avatar. */
+.msg-body { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.msg.user .msg-body { align-items: flex-end; }
+.msg-body > .msg-bubble { max-width: 100%; }
+.msg-time { padding: 0 2px; color: rgba(var(--ink-rgb),.62); font-size: calc(11px * var(--afs, 1)); line-height: 1.3; white-space: nowrap; }
 .msg-table-block { margin: 8px 0; }
 .msg-table-frame { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 9px; }
 .msg-table-frame::before, .msg-table-frame::after { content: ""; position: absolute; z-index: 1; top: 0; bottom: 0; width: 28px; opacity: 0; pointer-events: none; transition: opacity .15s; }

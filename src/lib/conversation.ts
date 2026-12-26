@@ -1,4 +1,5 @@
 import type { ApiAssistantHistoryTurn, ApiConversationSummary, ApiReport, ApiStoredMessage } from "../api/client";
+import { validSentAt } from "./messageTime";
 
 // Deben coincidir con MAX_MESSAGES / MAX_TEXT_LENGTH en ticket-parsing-cloud/src/conversations/conversationStore.ts.
 export const MAX_STORED_MESSAGES = 100;
@@ -11,6 +12,8 @@ export interface ChatMessage {
   /** Contenido del reporte para los botones de PDF/CSV; al restaurar se vuelve a pedir con `reportId`. */
   report?: ApiReport;
   reportId?: string;
+  /** Cuándo se envió la pregunta o llegó la respuesta; falta en el saludo y en mensajes viejos. */
+  sentAt?: string;
   /** Saludo inicial y errores de conexión: se muestran, pero no forman parte de la conversación guardada. */
   transient?: boolean;
 }
@@ -106,10 +109,17 @@ export function toStoredMessages(messages: ChatMessage[]): ApiStoredMessage[] {
   return messages
     .filter((m) => !m.transient && m.text.trim())
     .slice(-MAX_STORED_MESSAGES)
-    .map((m) => ({ role: m.role, text: m.text.slice(0, MAX_STORED_TEXT), ...(m.reportId ? { reportId: m.reportId } : {}) }));
+    .map((m) => storedFields({ ...m, text: m.text.slice(0, MAX_STORED_TEXT) }));
+}
+
+/** Solo los campos que se guardan, sin claves vacías: la usan el guardado y la restauración. */
+export function storedFields({ role, text, reportId, sentAt }: ApiStoredMessage): ApiStoredMessage {
+  const date = validSentAt(sentAt);
+  return { role, text, ...(reportId ? { reportId } : {}), ...(date ? { sentAt: date } : {}) };
 }
 
 /** Para no volver a guardar lo que acaba de restaurarse ni lo que ya se guardó. */
 export function conversationSignature(conversationId: string, messages: ApiStoredMessage[], history: ApiAssistantHistoryTurn[]): string {
-  return JSON.stringify([conversationId, messages, history]);
+  // Se normalizan los campos: el orden de las claves que devuelve el backend no debe contar como cambio.
+  return JSON.stringify([conversationId, messages.map(storedFields), history.map(({ role, text }) => ({ role, text }))]);
 }

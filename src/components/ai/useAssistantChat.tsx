@@ -3,7 +3,7 @@ import { api, ApiError, type ApiAssistantHistoryTurn, type ApiBusinessProfile, t
 import { respondLocally } from "../../lib/aiAssistant";
 import { profileCopyHint } from "../../lib/businessProfile";
 import {
-  conversationCreatedAt, conversationSignature, deriveTitle, newConversationId, readActiveConversation, toStoredMessages, writeActiveConversation, type ChatMessage,
+  conversationCreatedAt, conversationSignature, deriveTitle, newConversationId, readActiveConversation, storedFields, toStoredMessages, writeActiveConversation, type ChatMessage,
 } from "../../lib/conversation";
 import { useRequestScope } from "../../hooks/useRequestScope";
 import type { Widget } from "../../types";
@@ -117,7 +117,7 @@ export function useAssistantChat({ idToken, onCreateWidget, onReportSaved, persi
     conversationId.current = conversation.conversationId;
     setActiveId(conversation.conversationId);
     lastSaved.current = conversationSignature(conversation.conversationId, conversation.messages, conversation.history);
-    setMessages([greeting(businessName, profile), ...conversation.messages.map((m): ChatMessage => ({ id: msgSeq++, role: m.role, text: m.text, ...(m.reportId ? { reportId: m.reportId } : {}) }))]);
+    setMessages([greeting(businessName, profile), ...conversation.messages.map((m): ChatMessage => ({ id: msgSeq++, ...storedFields(m) }))]);
     setHistory(conversation.history);
     for (const message of conversation.messages) {
       if (!message.reportId) continue;
@@ -184,8 +184,9 @@ export function useAssistantChat({ idToken, onCreateWidget, onReportSaved, persi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [persist, ready, typing, messages, history]);
 
-  function pushAiMessage(message: Omit<ChatMessage, "id" | "role">) {
-    setMessages((prev) => [...prev, { id: msgSeq++, role: "ai", ...message }]);
+  function pushAiMessage(message: Omit<ChatMessage, "id" | "role" | "sentAt">) {
+    const sentAt = new Date().toISOString();
+    setMessages((prev) => [...prev, { id: msgSeq++, role: "ai", sentAt, ...message }]);
   }
 
   /** `onAccepted` corre cuando la pregunta se acepta (antes de la respuesta), para que el llamador limpie su input. `matterId` enlaza un aviso de Innova. */
@@ -197,7 +198,8 @@ export function useAssistantChat({ idToken, onCreateWidget, onReportSaved, persi
     const local = matterId ? null : respondLocally(value, previousQuestion);
     const isLocal = local !== null;
     if (!isLocal && blocked) return;
-    setMessages((prev) => [...prev, { id: msgSeq++, role: "user", text: value }]);
+    const askedAt = new Date().toISOString();
+    setMessages((prev) => [...prev, { id: msgSeq++, role: "user", text: value, sentAt: askedAt }]);
     onAccepted?.();
     setTyping(true);
 
