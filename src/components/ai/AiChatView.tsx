@@ -3,6 +3,7 @@ import { IconPlus, IconSend } from "../icons";
 import { useFontLevel } from "../dashboard/fontScale";
 import { useConversationList } from "../../hooks/useConversationList";
 import { useDayKey } from "../../hooks/useDayKey";
+import { useStickToBottom } from "../../hooks/useStickToBottom";
 import { ChatMessageRow } from "./ChatMessageContent";
 import { AttentionPanel } from "./AttentionPanel";
 import { ConversationSidebar, IconSidebar } from "./ConversationSidebar";
@@ -37,17 +38,12 @@ export function AiChatView({ active, onCreateWidget, idToken, businessName, prof
   const [input, setInput] = useState("");
   const [fontLevel] = useFontLevel();
   const [sideOpen, setSideOpen] = useState(() => !isNarrow());
-  const bodyRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useStickToBottom(messages.at(-1)?.id, active);
+  const threadRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const started = messages.length > 1;
   // Las sugerencias rotan como placeholder mientras la conversación no ha empezado.
   const [hint, setHint] = useState(0);
-
-  useEffect(() => {
-    requestAnimationFrame(() => {
-      if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
-    });
-  }, [messages, typing, active]);
 
   useEffect(() => {
     if (!active || started || input) return;
@@ -59,10 +55,14 @@ export function AiChatView({ active, onCreateWidget, idToken, businessName, prof
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
+    // Medir encoge el campo por un instante y el navegador correría el hilo: se deja donde estaba.
+    const thread = threadRef.current?.parentElement;
+    const top = thread?.scrollTop ?? 0;
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
     // Sin barra de scroll hasta que el texto supera el max-height del CSS.
     el.style.overflowY = el.scrollHeight > el.clientHeight + 1 ? "auto" : "hidden";
+    if (thread) thread.scrollTop = top;
   }, [input, active, fontLevel]);
 
   function ask(question: string, matterId?: string) {
@@ -114,7 +114,7 @@ export function AiChatView({ active, onCreateWidget, idToken, businessName, prof
         {started
           ? (
             <div className="ai-chat-body" ref={bodyRef}>
-              <div className="ai-chat-thread">
+              <div className="ai-chat-thread" ref={threadRef}>
                 {/* El saludo inicial (siempre el primero) solo acompaña a la vista en blanco, no a una conversación guardada. */}
                 {messages.filter((message, i) => !(i === 0 && message.transient)).map((message) => <ChatMessageRow key={message.id} message={message} businessName={businessName} />)}
                 {typing && <div className="msg ai"><div className="msg-avatar">IA</div><div className="msg-bubble"><div className="typing"><span /><span /><span /></div></div></div>}
